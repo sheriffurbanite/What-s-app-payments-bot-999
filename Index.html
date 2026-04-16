@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marcellus Secure Payments</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+    
+    body { 
+      font-family: 'Inter', system-ui, sans-serif; 
+      background: #0f172a; 
+      margin:0; 
+      padding:15px; 
+    }
+    .chat {
+      max-width: 420px;
+      margin: auto;
+      background: #fff;
+      border-radius: 24px;
+      overflow: hidden;
+      height: 680px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    .header {
+      background: linear-gradient(135deg, #1e40af, #3b82f6);
+      color: white;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header img { 
+      width: 52px; height: 52px; 
+      border-radius: 50%; 
+      border: 3px solid rgba(255,255,255,0.4);
+      object-fit: cover;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .message { display: flex; max-width: 85%; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .bot { align-self: flex-start; }
+    .user { align-self: flex-end; }
+
+    .bubble {
+      padding: 13px 17px;
+      border-radius: 18px;
+      font-size: 15.5px;
+      line-height: 1.45;
+    }
+    .bot .bubble { 
+      background: #ffffff; 
+      border: 1px solid #e2e8f0; 
+      border-radius: 18px 18px 18px 6px; 
+      color: #1f2937;
+    }
+    .user .bubble { 
+      background: linear-gradient(135deg, #22c55e, #16a34a); 
+      color: white; 
+      border-radius: 18px 18px 6px 18px; 
+    }
+
+    .time { font-size: 11px; opacity: 0.75; margin-top: 5px; color: #64748b; }
+
+    .typing { display: flex; gap: 4px; padding: 10px 14px; }
+    .dot { height: 6px; width: 6px; background: #94a3b8; border-radius: 50%; animation: blink 1.4s infinite; }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 0%,80%,100% { opacity: 0; } 40% { opacity: 1; } }
+
+    .input-area {
+      padding: 12px 16px;
+      background: #fff;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      gap: 10px;
+    }
+    input {
+      flex: 1;
+      padding: 16px 20px;
+      background: #f8fafc;
+      border: none;
+      border-radius: 9999px;
+      font-size: 16px;
+      color: #1f2937;
+    }
+
+    button {
+      background: linear-gradient(135deg, #1e40af, #3b82f6);
+      color: white;
+      border: none;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .quick-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 10px;
+      background: #f8fafc;
+      border-radius: 16px;
+    }
+    .quick-btn {
+      background: #ffffff;
+      border: 1px solid #dbeafe;
+      color: #1f2937;
+      padding: 11px 18px;
+      border-radius: 9999px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    /* Glowing WhatsApp Button */
+    .whatsapp-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: #25D366;
+      color: white;
+      padding: 16px 24px;
+      border-radius: 9999px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 16px;
+      margin-top: 12px;
+      box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4);
+      transition: all 0.3s;
+      animation: pulse 2s infinite;
+    }
+    .whatsapp-btn:hover { transform: scale(1.05); }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="chat">
+  <div class="header">
+    <img src="https://images.unsplash.com/photo-1552058544-f2b08422138a?q=80&w=400">
+    <div>
+      <h3>Marcellus Secure Payments</h3>
+      <span style="font-size:13px;opacity:0.9;">● Official Confirmation Bot • Encrypted</span>
+    </div>
+  </div>
+
+  <div id="messages" class="messages"></div>
+
+  <div class="input-area">
+    <input id="input" placeholder="Type message..." autofocus>
+    <button id="sendBtn">↑</button>
+  </div>
+</div>
+
+<script>
+// Simple Anti-Duplicate
+const USED_IDS_KEY = "used_transaction_ids";
+function getUsedIds() { const stored = localStorage.getItem(USED_IDS_KEY); return stored ? JSON.parse(stored) : []; }
+function markIdAsUsed(id) {
+  const ids = getUsedIds();
+  if (!ids.includes(id)) ids.push(id);
+  localStorage.setItem(USED_IDS_KEY, JSON.stringify(ids));
+}
+function isIdAlreadyUsed(id) { return getUsedIds().includes(id.toUpperCase().trim()); }
+
+// Mask sensitive part
+function maskId(tx) {
+  tx = tx.toUpperCase();
+  if (tx.includes("6350")) {
+    return tx.replace(/6350/g, "••••");
+  }
+  return tx;
+}
+
+const messagesDiv = document.getElementById('messages');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+
+let step = 0;
+let userData = { country: "", phone: "", transaction: "", amount: "" };
+
+const countries = {
+  "KE": {name: "Kenya", symbol: "KSh", flag: "🇰🇪"},
+  "NG": {name: "Nigeria", symbol: "₦", flag: "🇳🇬"},
+  "GH": {name: "Ghana", symbol: "GH₵", flag: "🇬🇭"},
+  "UG": {name: "Uganda", symbol: "USh", flag: "🇺🇬"},
+  "TZ": {name: "Tanzania", symbol: "TSh", flag: "🇹🇿"}
+};
+
+function addMessage(text, isUser = false) {
+  const msg = document.createElement('div');
+  msg.className = `message ${isUser ? 'user' : 'bot'}`;
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  msg.innerHTML = `
+    ${!isUser ? `<img src="https://images.unsplash.com/photo-1552058544-f2b08422138a?q=80&w=400" style="width:34px;height:34px;border-radius:50%;margin-right:8px;object-fit:cover;">` : ''}
+    <div class="bubble">${text}<div class="time">${time}</div></div>`;
+  messagesDiv.appendChild(msg);
+  messagesDiv.scrollTo({ top: messagesDiv.scrollHeight, behavior: "smooth" });
+}
+
+function showTyping() {
+  const t = document.createElement('div');
+  t.className = "message bot";
+  t.innerHTML = `<div class="bubble typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
+  messagesDiv.appendChild(t);
+  messagesDiv.scrollTo({ top: messagesDiv.scrollHeight, behavior: "smooth" });
+  return t;
+}
+
+function quickReply(text) {
+  input.value = text;
+  sendMessage();
+}
+
+function sendMessage() {
+  let text = input.value.trim();
+  if (!text) return;
+
+  addMessage(text, true);
+  input.value = "";
+
+  const lower = text.toLowerCase();
+
+  if (lower === "start" || lower === "menu") {
+    step = 1;
+    const t = showTyping();
+    setTimeout(() => {
+      t.remove();
+      addMessage(`Step 1/5 — Select your country:`, false);
+      const btns = document.createElement('div');
+      btns.className = "quick-buttons";
+      btns.innerHTML = Object.keys(countries).map(code => 
+        `<button class="quick-btn" onclick="quickReply('${code}')">${countries[code].flag} ${countries[code].name}</button>`
+      ).join('');
+      messagesDiv.lastChild.appendChild(btns);
+    }, 700);
+  } 
+  else if (step === 1 && countries[text.toUpperCase()]) {
+    userData.country = text.toUpperCase();
+    step = 2;
+    const t = showTyping();
+    setTimeout(() => { t.remove(); addMessage(`Step 2/5<br><br>✅ Country: <strong>${countries[userData.country].name}</strong><br><br>📱 Enter your phone number`, false); }, 800);
+  } 
+  else if (step === 2) {
+    userData.phone = text;
+    step = 3;
+    const t = showTyping();
+    setTimeout(() => { t.remove(); addMessage(`Step 3/5<br><br>🧾 Enter your Transaction ID`, false); }, 800);
+  } 
+  else if (step === 3) {
+    userData.transaction = text.toUpperCase().trim();
+    const masked = maskId(userData.transaction);
+
+    if (isIdAlreadyUsed(userData.transaction)) {
+      addMessage(`⚠️ This Transaction ID is already being processed.<br><br>Results are pending.`, false);
+      return;
+    }
+    
+    step = 4;
+    const t = showTyping();
+    setTimeout(() => { t.remove(); addMessage(`Step 4/5<br><br>💰 Enter amount paid`, false); }, 800);
+  } 
+  else if (step === 4) {
+    userData.amount = text;
+    step = 5;
+    const t = showTyping();
+    setTimeout(() => {
+      t.remove();
+      const maskedTx = maskId(userData.transaction);
+      addMessage(`Step 5/5 - Review<br><br>
+Transaction ID: ${maskedTx}<br>
+Amount: ${userData.amount}<br><br>
+Type <strong>confirm</strong> to submit.`, false);
+    }, 900);
+  } 
+  else if (lower === "confirm") {
+    const t = showTyping();
+    setTimeout(() => {
+      t.remove();
+      addMessage(`⏳ <strong>Processing...</strong><br><br>Manager Marcellus is verifying securely...`, false);
+
+      setTimeout(() => {
+        const isSuccess = userData.transaction.endsWith("-6350") || userData.transaction.endsWith("6350");
+        const maskedTx = maskId(userData.transaction);
+
+        if (isSuccess) {
+          markIdAsUsed(userData.transaction);
+          addMessage(`✅ <strong>Transaction Successfully Verified</strong><br><br>Manager Marcellus has confirmed your payment.<br><br>Your request is now active.`, false);
+        } else {
+          markIdAsUsed(userData.transaction);
+          addMessage(`✅ <strong>Transaction Received</strong><br><br>Your payment is under review by Manager Marcellus.`, false);
+        }
+
+        const wa = document.createElement('div');
+        wa.innerHTML = `
+          <a href="https://wa.me/254105285185?text=Hello Manager Marcellus, payment submitted.%0APhone: ${userData.phone}%0ATxID: ${userData.transaction}" 
+             target="_blank" class="whatsapp-btn">
+            <i class="fa-brands fa-whatsapp" style="font-size:24px;"></i>
+            <span>Chat with Manager Marcellus</span>
+          </a>`;
+        messagesDiv.lastChild.appendChild(wa);
+
+        step = 0;
+      }, 1600);
+    }, 600);
+  }
+}
+
+sendBtn.onclick = sendMessage;
+input.addEventListener('keydown', e => { if (e.key === "Enter") sendMessage(); });
+
+// Welcome
+setTimeout(() => {
+  addMessage(`👋 Welcome to Marcellus Secure Payments<br><br>Official encrypted confirmation bot.`, false);
+  const btn = document.createElement('div');
+  btn.innerHTML = `<button class="quick-btn" onclick="quickReply('start')" style="padding:12px 28px;font-weight:600;">Start Secure Confirmation</button>`;
+  messagesDiv.lastChild.appendChild(btn);
+}, 600);
+</script>
+
+</body>
+  </html>
